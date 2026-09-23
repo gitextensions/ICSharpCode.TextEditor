@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SyntaxDefinition name="Dockerfile" extensions="Dockerfile">
+  <Environment/>
+  <Properties>
+    <Property name="LineComment" value="#"/>
+  </Properties>
+  <Digits name="Digits" color="Red"/>
+  <RuleSets>
+    <!-- Instruction-level highlighting; RUN shell syntax and heredocs are not parsed. -->
+    <RuleSet ignorecase="true" escapecharacter="\">
+      <Delimiters>()[]{}$=,:;</Delimiters>
+      <Span name="Comment" stopateol="true" color="Green"><Begin startofline="true">#</Begin></Span>
+      <Span name="SingleQuotedString" stopateol="false" color="Maroon"><Begin>'</Begin><End>'</End></Span>
+      <Span name="DoubleQuotedString" rule="Variables" stopateol="false" escapecharacter="\" color="Maroon"><Begin>"</Begin><End>"</End></Span>
+      <Span name="Parameter" stopateol="false" color="Purple"><Begin>${</Begin><End>}</End></Span>
+      <MarkFollowing markmarker="true" color="Purple">$</MarkFollowing>
+      <KeyWords name="Instructions" color="Blue">
+        <Key word="FROM"/><Key word="AS"/><Key word="RUN"/><Key word="CMD"/><Key word="LABEL"/>
+        <Key word="EXPOSE"/><Key word="ENV"/><Key word="ADD"/><Key word="COPY"/><Key word="ENTRYPOINT"/>
+        <Key word="VOLUME"/><Key word="USER"/><Key word="WORKDIR"/><Key word="ARG"/><Key word="ONBUILD"/>
+        <Key word="STOPSIGNAL"/><Key word="HEALTHCHECK"/><Key word="SHELL"/>
+      </KeyWords>
+    </RuleSet>
+    <RuleSet name="Variables" ignorecase="false">
+      <Delimiters>$(){}=:;/</Delimiters>
+      <Span name="QuotedParameter" stopateol="false" color="Purple"><Begin>${</Begin><End>}</End></Span>
+      <MarkFollowing markmarker="true" color="Purple">$</MarkFollowing>
+    </RuleSet>
+  </RuleSets>
+</SyntaxDefinition>

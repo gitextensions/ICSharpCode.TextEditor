@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SyntaxDefinition name="Terraform Template" extensions=".tftpl">
+  <Environment/>
+  <!-- The surrounding text may be any language. Leave it (including numbers) neutral. -->
+  <RuleSets>
+    <RuleSet ignorecase="false">
+      <Span name="EscapedInterpolation" stopateol="true" color="SystemColors.WindowText"><Begin>$${</Begin><End>}</End></Span>
+      <Span name="EscapedDirective" stopateol="true" color="SystemColors.WindowText"><Begin>%%{</Begin><End>}</End></Span>
+      <Span name="Interpolation" rule="Expression" stopateol="false" color="Purple"><Begin>${</Begin><End>}</End></Span>
+      <Span name="Directive" rule="Expression" stopateol="false" color="Purple"><Begin>%{</Begin><End>}</End></Span>
+    </RuleSet>
+    <RuleSet name="Expression" ignorecase="false">
+      <Delimiters>()[]{}=.,:!+*/%&amp;|&lt;&gt;?~</Delimiters>
+      <Span name="Object" rule="Expression" stopateol="false" color="Purple"><Begin>{</Begin><End>}</End></Span>
+      <Span name="String" stopateol="false" escapecharacter="\" color="Maroon"><Begin>"</Begin><End>"</End></Span>
+      <KeyWords name="Keywords" color="Blue">
+        <Key word="for"/><Key word="in"/><Key word="if"/><Key word="else"/><Key word="endif"/><Key word="endfor"/>
+        <Key word="true"/><Key word="false"/><Key word="null"/>
+      </KeyWords>
+    </RuleSet>
+  </RuleSets>
+</SyntaxDefinition>

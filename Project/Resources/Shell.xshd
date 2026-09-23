@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SyntaxDefinition name="Shell" extensions=".sh;.bash">
+  <Environment/>
+  <Properties>
+    <Property name="LineComment" value="#"/>
+  </Properties>
+  <Digits name="Digits" color="Red"/>
+  <RuleSets>
+    <!-- Lexical shell highlighting; arbitrary heredoc delimiters are not supported. -->
+    <RuleSet ignorecase="false" escapecharacter="\">
+      <Delimiters>()[]{}$=;|&amp;&lt;&gt;!`</Delimiters>
+      <Span name="Comment" stopateol="true" color="Green">
+        <Begin singleword="true">#</Begin>
+      </Span>
+      <Span name="SingleQuotedString" stopateol="false" color="Maroon">
+        <Begin>'</Begin><End>'</End>
+      </Span>
+      <Span name="DoubleQuotedString" rule="Variables" stopateol="false" escapecharacter="\" color="Maroon">
+        <Begin>"</Begin><End>"</End>
+      </Span>
+      <Span name="Parameter" stopateol="false" color="Purple">
+        <Begin>${</Begin><End>}</End>
+      </Span>
+      <MarkFollowing markmarker="true" color="Purple">$</MarkFollowing>
+      <KeyWords name="Keywords" color="Blue">
+        <Key word="if"/><Key word="then"/><Key word="else"/><Key word="elif"/><Key word="fi"/>
+        <Key word="for"/><Key word="while"/><Key word="until"/><Key word="do"/><Key word="done"/>
+        <Key word="case"/><Key word="in"/><Key word="esac"/><Key word="function"/><Key word="select"/>
+        <Key word="break"/><Key word="continue"/><Key word="return"/><Key word="exit"/>
+        <Key word="export"/><Key word="readonly"/><Key word="local"/><Key word="unset"/>
+      </KeyWords>
+    </RuleSet>
+    <RuleSet name="Variables" ignorecase="false">
+      <Delimiters>$(){}=:;/</Delimiters>
+      <Span name="QuotedParameter" stopateol="false" color="Purple">
+        <Begin>${</Begin><End>}</End>
+      </Span>
+      <MarkFollowing markmarker="true" color="Purple">$</MarkFollowing>
+    </RuleSet>
+  </RuleSets>
+</SyntaxDefinition>

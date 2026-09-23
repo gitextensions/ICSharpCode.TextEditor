@@ -86,6 +86,10 @@
         name="Delphi"
         extensions=".dpr" />
 
+  <Mode file="Dockerfile.xshd"
+        name="Dockerfile"
+        extensions="Dockerfile" />
+
   <Mode file="Eiffel.xshd"
         name="Eiffel"
         extensions=".e" />
@@ -282,6 +286,10 @@
         name="Scheme"
         extensions=".scm;.ss" />
 
+  <Mode file="Shell.xshd"
+        name="Shell"
+        extensions=".sh;.bash" />
+
   <Mode file="Solidity.xshd"
         name="Solidity"
         extensions=".sol" />
@@ -305,6 +313,14 @@
   <Mode file="TCL.xshd"
         name="TCL"
         extensions=".tcl" />
+
+  <Mode file="Terraform.xshd"
+        name="Terraform"
+        extensions=".tf;.tfvars" />
+
+  <Mode file="TerraformTemplate.xshd"
+        name="Terraform Template"
+        extensions=".tftpl" />
 
   <Mode file="Tex-Mode.xshd"
         name="TeX"
@@ -356,7 +372,7 @@
 
   <Mode file="XML.xshd"
         name="XML"
-        extensions=".xml;.xsl;.xslt;.xhtml;.xsd;.syn;.lang;.manifest;.config;.addin;.xshd;.wxs;.wxi;.wxl;.proj;.csproj;.vbproj;.vcproj;.vcxproj;.vcxproj.filters;.resx;.user;.ilproj;.booproj;.build;.xfrm;.targets;.props;.xaml;.xpt;.xft;.map;.wsdl;.disco;.ruleset;.settings;.DotSettings;.cd;.svg;.xlf;.fodp;.fods;.fodt;.arxml" />
+        extensions=".xml;.xsl;.xslt;.xhtml;.xsd;.syn;.lang;.manifest;.config;.addin;.xshd;.wxs;.wxi;.wxl;.proj;.csproj;.vbproj;.vcproj;.vcxproj;.vcxproj.filters;.resx;.user;.ilproj;.booproj;.build;.xfrm;.targets;.props;.xaml;.xpt;.xft;.map;.wsdl;.disco;.ruleset;.settings;.DotSettings;.cd;.svg;.xlf;.fodp;.fods;.fodt;.arxml;.slnx" />
 
   <Mode file="Xtend.xshd"
         name="Xtend"

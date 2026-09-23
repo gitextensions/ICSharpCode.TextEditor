@@ -10,10 +10,21 @@ namespace ICSharpCode.TextEditor.Tests
     public class HighlightingManagerTests
     {
         [TestCase("test.xml", "XML")]
+        [TestCase("src/solution.slnx", "XML")]
+        [TestCase("solution.SLNX", "XML")]
         [TestCase("test.vcxproj.filters", "XML")] //Extension with a '.' inside
         [TestCase("test.cs", "C#")] //lowercase
         [TestCase("test.CS", "C#")] //Upper case
         [TestCase("test.htm", "HTML")]
+        [TestCase("scripts/build.sh", "Shell")]
+        [TestCase("build.SH", "Shell")]
+        [TestCase("build.bash", "Shell")]
+        [TestCase("infra/main.tf", "Terraform")]
+        [TestCase("production.tfvars", "Terraform")]
+        [TestCase("cloud-init.yaml.tftpl", "Terraform Template")]
+        [TestCase("Dockerfile", "Dockerfile")]
+        [TestCase("build/Dockerfile", "Dockerfile")]
+        [TestCase("build/app.dockerfile", "Dockerfile")]
         public void FindHighlighterForFile_Should_find_Highlight_strategy(string filename, string expectedStrategy)
         {
             IHighlightingStrategy highlightingStrategy = HighlightingManager.Manager.FindHighlighterForFile(filename);
