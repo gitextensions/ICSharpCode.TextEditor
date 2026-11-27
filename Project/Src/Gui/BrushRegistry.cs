@@ -5,6 +5,7 @@
 //     <version>$Revision$</version>
 // </file>
 
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 
@@ -22,47 +23,31 @@ namespace ICSharpCode.TextEditor
 
         private static readonly float[] dotPattern = {1, 1, 1, 1};
 
-        public static Brush GetBrush(Color color)
+        public static Brush GetBrush(Color color) =>
+            GetOrAdd(brushes, color, c => new SolidBrush(c));
+
+        public static Pen GetPen(Color color) =>
+            GetOrAdd(pens, color, c => new Pen(c));
+
+        public static Pen GetDotPen(Color color) =>
+            GetOrAdd(dotPens, color, c => new Pen(c) { DashPattern = dotPattern });
+
+        private static T GetOrAdd<T>(Dictionary<Color, T> cache, Color color, Func<Color, T> create)
+            where T : IDisposable
         {
-            lock (brushes)
+            lock (cache)
             {
-                if (!brushes.TryGetValue(color, out var brush))
-                {
-                    brush = new SolidBrush(color);
-                    brushes.Add(color, brush);
-                }
+                if (cache.TryGetValue(color, out var item))
+                    return item;
 
-                return brush;
-            }
-        }
+                // Creating the first brush or pen of a system color starts SystemEvents, which can dispatch
+                // a paint on this thread that adds the same color while this call holds the lock.
+                item = create(color);
+                if (cache.TryAdd(color, item))
+                    return item;
 
-        public static Pen GetPen(Color color)
-        {
-            lock (pens)
-            {
-                if (!pens.TryGetValue(color, out var pen))
-                {
-                    pen = new Pen(color);
-                    pens.Add(color, pen);
-                }
-
-                return pen;
-            }
-        }
-
-        public static Pen GetDotPen(Color color)
-        {
-            lock (dotPens)
-            {
-                Pen pen;
-                if (!dotPens.TryGetValue(color, out pen))
-                {
-                    pen = new Pen(color);
-                    pen.DashPattern = dotPattern;
-                    dotPens.Add(color, pen);
-                }
-
-                return pen;
+                item.Dispose();
+                return cache[color];
             }
         }
     }
