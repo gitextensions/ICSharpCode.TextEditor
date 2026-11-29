@@ -38,13 +38,17 @@ namespace ICSharpCode.TextEditor
             lock (cache)
             {
                 if (cache.TryGetValue(color, out var item))
+                {
                     return item;
+                }
 
                 // Creating the first brush or pen of a system color starts SystemEvents, which can dispatch
                 // a paint on this thread that adds the same color while this call holds the lock.
                 item = create(color);
                 if (cache.TryAdd(color, item))
+                {
                     return item;
+                }
 
                 item.Dispose();
                 return cache[color];

@@ -150,6 +150,15 @@ namespace ICSharpCode.TextEditor.Tests
         {
             Assert.AreEqual(Keyword, ColorOf("[<DllImport(@\"C:\\dir\\\")>]\nlet x = 1", "let"));
             Assert.AreEqual(Keyword, ColorOf("[<Description(\"\"\"a\\\"\"\")>]\nlet x = 1", "let"));
+            Assert.AreEqual(Keyword, ColorOf("[<Foo('\"')>]\nlet x = 1", "let"));
+        }
+
+        [Test]
+        public void Attributes_continue_on_the_next_line()
+        {
+            const string code = "[<DllImport(\"kernel32\",\n    SetLastError = true)>]\nlet x = 1";
+            Assert.AreEqual(TypeName, ColorOf(code, "SetLastError"));
+            Assert.AreEqual(Keyword, ColorOf(code, "let"));
         }
 
         [Test]

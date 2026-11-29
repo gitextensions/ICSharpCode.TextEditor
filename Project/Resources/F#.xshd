@@ -49,7 +49,7 @@ https://github.com/ei
                 <Begin startofline="true">#</Begin>
             </Span>
 
-            <Span name="Attribute" rule="AttributeSet" stopateol="true" color="#008b8b" bold="false" italic="false">
+            <Span name="Attribute" rule="AttributeSet" stopateol="false" color="#008b8b" bold="false" italic="false">
                 <Begin>[&lt;</Begin>
                 <End>&gt;]</End>
             </Span>
