@@ -551,20 +551,23 @@ namespace ICSharpCode.TextEditor.Document
                             ++currentLength;
                         }
 
-                        while (i + 1 < currentLine.Length && char.IsDigit(document.GetCharAt(currentLineOffset + i + 1)))
+                        while (i + 1 < currentLineLength && IsDigitOrSeparator(document.GetCharAt(currentLineOffset + i + 1)))
                         {
                             ++i;
                             ++currentLength;
                         }
                     }
 
-                    // type suffix: L, UL, m, f (C#); y, uy, s, un, I, LF (F#); not after "1." (1.ToString())
+                    // type suffix: only a whole word from NumberSuffixes (1foo is 1 then foo), never after "1." (1.ToString())
                     if (document.GetCharAt(currentLineOffset + i) != '.')
                     {
-                        while (i + 1 < currentLineLength && char.IsLetterOrDigit(document.GetCharAt(currentLineOffset + i + 1)))
+                        var end = i + 1;
+                        while (end < currentLineLength && char.IsLetterOrDigit(document.GetCharAt(currentLineOffset + end)))
+                            ++end;
+                        if (end > i + 1 && NumberSuffixes.Contains(document.GetText(currentLineOffset + i + 1, end - i - 1)))
                         {
-                            ++i;
-                            ++currentLength;
+                            currentLength += end - i - 1;
+                            i = end - 1;
                         }
                     }
 
@@ -757,6 +760,14 @@ namespace ICSharpCode.TextEditor.Document
 
         // 1_000_000: _ separates digits (C# 7, F#, Python, Java)
         private static bool IsDigitOrSeparator(char c) => char.IsDigit(c) || c == '_';
+
+        // Numeric literal suffixes, case-insensitive. C#: U L UL LU F D M; C++: LL ULL; Python: J;
+        // F#: Y UY S US L U UL N UN F LF M I and the custom-literal suffixes Q R Z N G.
+        private static readonly HashSet<string> NumberSuffixes = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "U", "L", "UL", "LU", "F", "D", "M", "LL", "ULL", "J",
+            "Y", "UY", "S", "US", "N", "UN", "LF", "I", "Q", "R", "Z", "G",
+        };
 
         #region Matching
 
