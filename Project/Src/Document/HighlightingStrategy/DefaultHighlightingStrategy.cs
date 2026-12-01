@@ -505,14 +505,13 @@ namespace ICSharpCode.TextEditor.Document
                 if (!inSpan && (char.IsDigit(ch) || ch == '.' && i + 1 < currentLineLength && char.IsDigit(document.GetCharAt(currentLineOffset + i + 1))) && currentLength == 0)
                 {
                     var ishex = false;
-                    var isfloatingpoint = false;
-
-                    if (ch == '0' && i + 1 < currentLineLength && char.ToUpper(document.GetCharAt(currentLineOffset + i + 1)) == 'X')
+                    var prefix = ch == '0' && i + 2 < currentLineLength ? char.ToUpper(document.GetCharAt(currentLineOffset + i + 1)) : '\0';
+                    if (prefix == 'X' || (prefix is 'B' or 'O' && char.IsDigit(document.GetCharAt(currentLineOffset + i + 2))))
                     {
-                        // hex digits
-                        const string hex = "0123456789ABCDEF";
+                        // hex, binary (0b) and octal (0o) digits, with _ separators
+                        const string hex = "0123456789ABCDEF_";
                         ++currentLength;
-                        ++i; // skip 'x'
+                        ++i; // skip the prefix letter
                         ++currentLength;
                         ishex = true;
                         while (i + 1 < currentLineLength && hex.IndexOf(char.ToUpper(document.GetCharAt(currentLineOffset + i + 1))) != -1)
@@ -524,7 +523,7 @@ namespace ICSharpCode.TextEditor.Document
                     else
                     {
                         ++currentLength;
-                        while (i + 1 < currentLineLength && char.IsDigit(document.GetCharAt(currentLineOffset + i + 1)))
+                        while (i + 1 < currentLineLength && IsDigitOrSeparator(document.GetCharAt(currentLineOffset + i + 1)))
                         {
                             ++i;
                             ++currentLength;
@@ -533,10 +532,9 @@ namespace ICSharpCode.TextEditor.Document
 
                     if (!ishex && i + 1 < currentLineLength && document.GetCharAt(currentLineOffset + i + 1) == '.')
                     {
-                        isfloatingpoint = true;
                         ++i;
                         ++currentLength;
-                        while (i + 1 < currentLineLength && char.IsDigit(document.GetCharAt(currentLineOffset + i + 1)))
+                        while (i + 1 < currentLineLength && IsDigitOrSeparator(document.GetCharAt(currentLineOffset + i + 1)))
                         {
                             ++i;
                             ++currentLength;
@@ -545,7 +543,6 @@ namespace ICSharpCode.TextEditor.Document
 
                     if (i + 1 < currentLineLength && char.ToUpper(document.GetCharAt(currentLineOffset + i + 1)) == 'E')
                     {
-                        isfloatingpoint = true;
                         ++i;
                         ++currentLength;
                         if (i + 1 < currentLineLength && (document.GetCharAt(currentLineOffset + i + 1) == '+' || document.GetCharAt(currentLine.Offset + i + 1) == '-'))
@@ -554,43 +551,23 @@ namespace ICSharpCode.TextEditor.Document
                             ++currentLength;
                         }
 
-                        while (i + 1 < currentLine.Length && char.IsDigit(document.GetCharAt(currentLineOffset + i + 1)))
+                        while (i + 1 < currentLineLength && IsDigitOrSeparator(document.GetCharAt(currentLineOffset + i + 1)))
                         {
                             ++i;
                             ++currentLength;
                         }
                     }
 
-                    if (i + 1 < currentLine.Length)
+                    // type suffix: only a whole word from NumberSuffixes (1foo is 1 then foo), never after "1." (1.ToString())
+                    if (document.GetCharAt(currentLineOffset + i) != '.')
                     {
-                        var nextch = char.ToUpper(document.GetCharAt(currentLineOffset + i + 1));
-                        if (nextch == 'F' || nextch == 'M' || nextch == 'D')
+                        var end = i + 1;
+                        while (end < currentLineLength && char.IsLetterOrDigit(document.GetCharAt(currentLineOffset + end)))
+                            ++end;
+                        if (end > i + 1 && NumberSuffixes.Contains(document.GetText(currentLineOffset + i + 1, end - i - 1)))
                         {
-                            isfloatingpoint = true;
-                            ++i;
-                            ++currentLength;
-                        }
-                    }
-
-                    if (!isfloatingpoint)
-                    {
-                        var isunsigned = false;
-                        if (i + 1 < currentLineLength && char.ToUpper(document.GetCharAt(currentLineOffset + i + 1)) == 'U')
-                        {
-                            ++i;
-                            ++currentLength;
-                            isunsigned = true;
-                        }
-
-                        if (i + 1 < currentLineLength && char.ToUpper(document.GetCharAt(currentLineOffset + i + 1)) == 'L')
-                        {
-                            ++i;
-                            ++currentLength;
-                            if (!isunsigned && i + 1 < currentLineLength && char.ToUpper(document.GetCharAt(currentLineOffset + i + 1)) == 'U')
-                            {
-                                ++i;
-                                ++currentLength;
-                            }
+                            currentLength += end - i - 1;
+                            i = end - 1;
                         }
                     }
 
@@ -780,6 +757,17 @@ namespace ICSharpCode.TextEditor.Document
                 currentLength = 0;
             }
         }
+
+        // 1_000_000: _ separates digits (C# 7, F#, Python, Java)
+        private static bool IsDigitOrSeparator(char c) => char.IsDigit(c) || c == '_';
+
+        // Numeric literal suffixes, case-insensitive. C#: U L UL LU F D M; C++: LL ULL; Python: J;
+        // F#: Y UY S US L U UL N UN F LF M I and the custom-literal suffixes Q R Z N G.
+        private static readonly HashSet<string> NumberSuffixes = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "U", "L", "UL", "LU", "F", "D", "M", "LL", "ULL", "J",
+            "Y", "UY", "S", "US", "N", "UN", "LF", "I", "Q", "R", "Z", "G",
+        };
 
         #region Matching
 
