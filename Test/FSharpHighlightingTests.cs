@@ -161,6 +161,30 @@ namespace ICSharpCode.TextEditor.Tests
             Assert.AreEqual(Keyword, ColorOf(code, "let"));
         }
 
+        [TestCase("1_000_000")]
+        [TestCase("1_000_000L")]
+        [TestCase("0xFF_FF")]
+        [TestCase("1_000.5")]
+        [TestCase("0b1010_1010uy")]
+        [TestCase("0o17")]
+        [TestCase("42uy")]
+        [TestCase("7s")]
+        [TestCase("1.5e-3f")]
+        public void Numbers_are_one_word(string number)
+        {
+            Assert.AreEqual(Color.DarkBlue.ToArgb(), ColorOf($"let n = {number}", number));
+        }
+
+        [TestCase("F#")]
+        [TestCase("C#")]
+        public void Member_access_after_a_number_is_not_a_suffix(string language)
+        {
+            document.HighlightingStrategy = HighlightingManager.Manager.FindHighlighter(language);
+            const string code = "var s = 1.ToString() + 10UL.ToString();";
+            Assert.AreNotEqual(ColorOf(code, "1."), ColorOf(code, "ToString"));
+            Assert.AreEqual(ColorOf(code, "1."), ColorOf(code, "10UL"));
+        }
+
         [Test]
         public void Keywords_and_former_reserved_words()
         {
