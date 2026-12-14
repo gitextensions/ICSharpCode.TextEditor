@@ -24,4 +24,8 @@
     <EmbeddedResource Include="Resources\TextEditorControl.bmp" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="ICSharpCode.TextEditor.Tests" />
+  </ItemGroup>
+
 </Project>

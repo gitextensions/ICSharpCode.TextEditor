@@ -621,7 +621,16 @@ namespace ICSharpCode.TextEditor.Actions
         public override void Execute(TextArea textArea)
         {
             var curLineNr = textArea.Caret.Line;
-            var requestedLineNumber = Math.Min(textArea.Document.GetNextVisibleLineAbove(curLineNr, textArea.TextView.VisibleLineCount), textArea.Document.TotalNumberOfLines - 1);
+            int requestedLineNumber;
+            if (textArea.TextEditorProperties.WordWrap)
+            {
+                var row = textArea.TextView.GetCaretRow(curLineNr, textArea.Caret.Column);
+                requestedLineNumber = Math.Min(textArea.Document.GetFirstLogicalLine(row + textArea.TextView.VisibleLineCount), textArea.Document.TotalNumberOfLines - 1);
+            }
+            else
+            {
+                requestedLineNumber = Math.Min(textArea.Document.GetNextVisibleLineAbove(curLineNr, textArea.TextView.VisibleLineCount), textArea.Document.TotalNumberOfLines - 1);
+            }
 
             if (curLineNr != requestedLineNumber)
             {
@@ -640,7 +649,16 @@ namespace ICSharpCode.TextEditor.Actions
         public override void Execute(TextArea textArea)
         {
             var curLineNr = textArea.Caret.Line;
-            var requestedLineNumber = Math.Max(textArea.Document.GetNextVisibleLineBelow(curLineNr, textArea.TextView.VisibleLineCount), val2: 0);
+            int requestedLineNumber;
+            if (textArea.TextEditorProperties.WordWrap)
+            {
+                var row = textArea.TextView.GetCaretRow(curLineNr, textArea.Caret.Column);
+                requestedLineNumber = Math.Max(textArea.Document.GetFirstLogicalLine(Math.Max(val1: 0, row - textArea.TextView.VisibleLineCount)), val2: 0);
+            }
+            else
+            {
+                requestedLineNumber = Math.Max(textArea.Document.GetNextVisibleLineBelow(curLineNr, textArea.TextView.VisibleLineCount), val2: 0);
+            }
 
             if (curLineNr != requestedLineNumber)
             {

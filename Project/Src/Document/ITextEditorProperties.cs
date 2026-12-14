@@ -132,6 +132,18 @@ namespace ICSharpCode.TextEditor.Document
             set;
         }
 
+        /// <summary>
+        ///     Whether or not long lines are soft-wrapped onto multiple visual rows.
+        ///     When <c>false</c> (the default) each logical line occupies exactly one row,
+        ///     which is the historical behavior.
+        /// </summary>
+        bool WordWrap
+        {
+            // is wrapped in text editor control
+            get;
+            set;
+        }
+
         bool ShowLineNumbers
         {
             // is wrapped in text editor control

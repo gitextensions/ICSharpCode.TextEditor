@@ -194,6 +194,18 @@ namespace ICSharpCode.TextEditor.Document
         /// </remarks>
         int GetNextVisibleLineBelow(int lineNumber, int lineCount);
 
+        /// <remarks>
+        ///     Get the row-within-line offset for a given visual row.
+        ///     Always 0 when word wrap is disabled.
+        /// </remarks>
+        int GetRowWithinLine(int lineNumber);
+
+        /// <remarks>
+        ///     Get the total number of visual rows in the document.
+        ///     Equals the number of visible lines when word wrap is disabled.
+        /// </remarks>
+        int GetTotalRowCount();
+
         event EventHandler<LineLengthChangeEventArgs> LineLengthChanged;
         event EventHandler<LineCountChangeEventArgs> LineCountChanged;
         event EventHandler<LineEventArgs> LineDeleted;
