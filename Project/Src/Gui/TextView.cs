@@ -31,6 +31,15 @@ namespace ICSharpCode.TextEditor
             _measureCacheSpanLookup = measureCache.GetAlternateLookup<ReadOnlySpan<char>>();
             Cursor = Cursors.IBeam;
             OptionsChanged();
+
+            if (textArea.Document is DefaultDocument defaultDocument)
+                defaultDocument.RowMapping.SetMeasurementContext(
+                    line =>
+                    {
+                        using var rowGraphics = textArea.CreateGraphics();
+                        return GetRowStartOffsets(rowGraphics, line);
+                    },
+                    () => DrawingPosition.Width);
         }
 
         public Highlight? Highlight { get; set; }
@@ -115,9 +124,9 @@ namespace ICSharpCode.TextEditor
 
                 if (rect.IntersectsWith(lineRectangle))
                 {
-//                    var fvl = textArea.Document.GetVisibleLine(FirstVisibleLine);
-                    var currentLine = textArea.Document.GetFirstLogicalLine(textArea.Document.GetVisibleLine(FirstVisibleLine) + y);
-                    PaintDocumentLine(g, currentLine, lineRectangle);
+                    var visualRow = textArea.Document.GetVisibleLine(FirstVisibleLine) + y;
+                    var currentLine = textArea.Document.GetFirstLogicalLine(visualRow);
+                    PaintDocumentLine(g, currentLine, lineRectangle, textArea.Document.GetRowWithinLine(visualRow));
                 }
             }
 
@@ -128,7 +137,7 @@ namespace ICSharpCode.TextEditor
             textArea.Caret.PaintCaret(g);
         }
 
-        private void PaintDocumentLine(Graphics g, int lineNumber, Rectangle lineRectangle)
+        private void PaintDocumentLine(Graphics g, int lineNumber, Rectangle lineRectangle, int rowWithin = 0)
         {
             Debug.Assert(lineNumber >= 0);
             var bgColorBrush = GetBgColorBrush(lineNumber);
@@ -182,28 +191,43 @@ namespace ICSharpCode.TextEditor
                     physicalXPos = PaintFoldingText(g, lineNumber, physicalXPos, lineRectangle, firstFolding.FoldText, drawSelected);
                 }
             else
-                physicalXPos = PaintLinePart(g, lineNumber, startColumn: 0, textArea.Document.GetLineSegment(lineNumber).Length, lineRectangle, physicalXPos);
+            {
+                var currentLine = textArea.Document.GetLineSegment(lineNumber);
+                var startColumn = 0;
+                var endColumn = currentLine.Length;
+                if (TextEditorProperties.WordWrap)
+                {
+                    var rowStarts = GetRowStarts(lineNumber);
+                    startColumn = rowStarts[rowWithin];
+                    endColumn = rowWithin + 1 < rowStarts.Length ? rowStarts[rowWithin + 1] : currentLine.Length;
+                }
+                physicalXPos = PaintLinePart(g, lineNumber, startColumn, endColumn, lineRectangle, physicalXPos);
+            }
 
             if (lineNumber < textArea.Document.TotalNumberOfLines)
             {
+                var isLastRow = true;
+                if (TextEditorProperties.WordWrap)
+                {
+                    var rowStarts = GetRowStarts(lineNumber);
+                    isLastRow = rowWithin == rowStarts.Length - 1;
+                }
+
                 // Paint things after end of line
                 var selectionRange = textArea.SelectionManager.GetSelectionAtLine(lineNumber);
                 var currentLine = textArea.Document.GetLineSegment(lineNumber);
                 var selectionColor = textArea.Document.HighlightingStrategy.GetColorFor("Selection");
 
-                var selectionBeyondEOL = selectionRange.EndColumn > currentLine.Length || ColumnRange.WholeColumn.Equals(selectionRange);
+                var selectionBeyondEOL = isLastRow && (selectionRange.EndColumn > currentLine.Length || ColumnRange.WholeColumn.Equals(selectionRange));
 
-                if (TextEditorProperties.EolMarkerStyle != EolMarkerStyle.None)
+                if (isLastRow && TextEditorProperties.EolMarkerStyle != EolMarkerStyle.None)
                 {
                     physicalXPos += DrawEOLMarker(g, selectionBeyondEOL ? bgColorBrush : backgroundBrush, physicalXPos, lineRectangle.Y, currentLine.EolMarker);
                 }
-                else
+                else if (selectionBeyondEOL)
                 {
-                    if (selectionBeyondEOL)
-                    {
-                        g.FillRectangle(BrushRegistry.GetBrush(selectionColor.BackgroundColor), new RectangleF(physicalXPos, lineRectangle.Y, WideSpaceWidth, lineRectangle.Height));
-                        physicalXPos += WideSpaceWidth;
-                    }
+                    g.FillRectangle(BrushRegistry.GetBrush(selectionColor.BackgroundColor), new RectangleF(physicalXPos, lineRectangle.Y, WideSpaceWidth, lineRectangle.Height));
+                    physicalXPos += WideSpaceWidth;
                 }
 
                 var fillBrush = selectionBeyondEOL && TextEditorProperties.AllowCaretBeyondEOL ? bgColorBrush : backgroundBrush;
@@ -762,7 +786,7 @@ namespace ICSharpCode.TextEditor
         /// </summary>
         public TextLocation GetLogicalPosition(Point mousePosition)
         {
-            return GetLogicalColumn(GetLogicalLine(mousePosition.Y), mousePosition.X, out var dummy);
+            return GetLogicalColumn(GetLogicalLine(mousePosition.Y), mousePosition.X, GetRowStartOffset(mousePosition.Y), out var dummy);
         }
 
         /// <summary>
@@ -770,7 +794,7 @@ namespace ICSharpCode.TextEditor
         /// </summary>
         public TextLocation GetLogicalPosition(int visualPosX, int visualPosY)
         {
-            return GetLogicalColumn(GetLogicalLine(visualPosY), visualPosX, out var dummy);
+            return GetLogicalColumn(GetLogicalLine(visualPosY), visualPosX, GetRowStartOffset(visualPosY), out var dummy);
         }
 
         /// <summary>
@@ -778,8 +802,128 @@ namespace ICSharpCode.TextEditor
         /// </summary>
         public FoldMarker? GetFoldMarkerFromPosition(int visualPosX, int visualPosY)
         {
-            GetLogicalColumn(GetLogicalLine(visualPosY), visualPosX, out var foldMarker);
+            GetLogicalColumn(GetLogicalLine(visualPosY), visualPosX, GetRowStartOffset(visualPosY), out var foldMarker);
             return foldMarker;
+        }
+
+        /// <summary>
+        ///     Gets the row start offset (column of the first character of the row) for
+        ///     the visual row at the given visual Y position. Always 0 when word wrap
+        ///     is disabled.
+        /// </summary>
+        public int GetRowStartOffset(int visualPosY)
+        {
+            if (!TextEditorProperties.WordWrap)
+                return 0;
+
+            var visualRow = Math.Max(val1: 0, (visualPosY + textArea.VirtualTop.Y)/FontHeight);
+            var line = Document.GetFirstLogicalLine(visualRow);
+            var rowWithin = Document.GetRowWithinLine(visualRow);
+            return GetRowStarts(line)[rowWithin];
+        }
+
+        /// <summary>
+        ///     Gets the visual row containing the given position (logical line and column).
+        /// </summary>
+        public int GetCaretRow(int line, int column)
+        {
+            if (Document is DefaultDocument defaultDocument)
+                return defaultDocument.RowMapping.GetRowForPosition(line, column);
+            return Document.GetVisibleLine(line);
+        }
+
+        /// <summary>
+        ///     Gets the row start offset for the row containing the given position
+        ///     (logical line and column). Always 0 when word wrap is disabled.
+        /// </summary>
+        public int GetCaretRowStartOffset(int line, int column)
+        {
+            if (!TextEditorProperties.WordWrap)
+                return 0;
+
+            var rowStarts = GetRowStarts(line);
+            var rowWithin = GetCaretRow(line, column) - Document.GetVisibleLine(line);
+            return rowStarts[rowWithin];
+        }
+
+        /// <summary>
+        ///     Gets the row end offset (column of the first character of the next row,
+        ///     or the end of the line for the last row) for the row containing the given
+        ///     position (logical line and column). Always 0 when word wrap is disabled.
+        /// </summary>
+        public int GetCaretRowEndOffset(int line, int column)
+        {
+            if (!TextEditorProperties.WordWrap)
+                return 0;
+
+            var rowStarts = GetRowStarts(line);
+            var rowWithin = GetCaretRow(line, column) - Document.GetVisibleLine(line);
+            return rowWithin + 1 < rowStarts.Length ? rowStarts[rowWithin + 1] : Document.GetLineSegment(line).Length;
+        }
+
+        /// <summary>
+        ///     Gets the row start offsets of the given line (lazily measured and cached).
+        /// </summary>
+        internal int[] GetRowStarts(int line)
+        {
+            if (Document is DefaultDocument defaultDocument)
+                return defaultDocument.RowMapping.GetRowStarts(line);
+            return [0];
+        }
+
+        /// <summary>
+        ///     Computes the row start offsets of a line at the current wrap width: the
+        ///     column of the first character of each row, relative to the start of the
+        ///     line. Mirrors <see cref="PaintLinePart"/> exactly, so the computed
+        ///     boundaries match the painted layout.
+        /// </summary>
+        internal int[] GetRowStartOffsets(Graphics g, LineSegment line)
+        {
+            var wrapWidth = DrawingPosition.Width;
+            if (wrapWidth <= 0 || line.Words == null)
+                return [0];
+
+            var fontContainer = TextEditorProperties.FontContainer;
+            var tabIndent = TextEditorProperties.TabIndent;
+
+            var starts = new List<int> { 0 };
+            var x = 0;
+            var wordOffset = 0;
+            for (var i = 0; i < line.Words.Count; i++)
+            {
+                var word = line.Words[i];
+                var width = MeasureWordWidth(g, word, x, fontContainer, tabIndent);
+
+                if (x > 0 && x + width > wrapWidth)
+                {
+                    starts.Add(wordOffset);
+                    x = 0;
+                    width = MeasureWordWidth(g, word, 0, fontContainer, tabIndent);
+                }
+
+                x += width;
+                wordOffset += word.Length;
+            }
+
+            return starts.ToArray();
+        }
+
+        private int MeasureWordWidth(Graphics g, in TextWord word, int x, FontContainer fontContainer, int tabIndent)
+        {
+            switch (word.Type)
+            {
+                case TextWordType.Space:
+                    return SpaceWidth;
+
+                case TextWordType.Tab:
+                    // tab stop aligned to the start of the row (mirrors PaintLinePart)
+                    var tabEnd = (x + MinTabWidth)/WideSpaceWidth/tabIndent*WideSpaceWidth*tabIndent
+                                 + WideSpaceWidth*tabIndent;
+                    return tabEnd - x;
+
+                default:
+                    return MeasureStringWidth(g, word.Word, word.GetFont(fontContainer) ?? fontContainer.RegularFont);
+            }
         }
 
         /// <summary>
@@ -793,15 +937,20 @@ namespace ICSharpCode.TextEditor
 
         internal TextLocation GetLogicalColumn(int lineNumber, int visualPosX, out FoldMarker? inFoldMarker)
         {
+            return GetLogicalColumn(lineNumber, visualPosX, rowStartOffset: 0, out inFoldMarker);
+        }
+
+        internal TextLocation GetLogicalColumn(int lineNumber, int visualPosX, int rowStartOffset, out FoldMarker? inFoldMarker)
+        {
             visualPosX += textArea.VirtualTop.X;
 
             inFoldMarker = null;
             if (lineNumber >= Document.TotalNumberOfLines)
                 return new TextLocation(visualPosX/WideSpaceWidth, lineNumber);
             if (visualPosX <= 0)
-                return new TextLocation(column: 0, lineNumber);
+                return new TextLocation(column: rowStartOffset, lineNumber);
 
-            var start = 0; // column
+            var start = rowStartOffset; // column
             var posX = 0; // visual position
 
             int result;
@@ -1015,7 +1164,7 @@ namespace ICSharpCode.TextEditor
             return drawingPos;
         }
 
-        public int GetDrawingXPos(int logicalLine, int logicalColumn)
+        public int GetDrawingXPos(int logicalLine, int logicalColumn, int rowStartOffset = 0)
         {
             var foldings = Document.FoldingManager.GetTopLevelFoldedFoldings();
             int i;
@@ -1038,7 +1187,7 @@ namespace ICSharpCode.TextEditor
             // if no folding is interesting
             if (f == null || !(f.StartLine < logicalLine || f.StartLine == logicalLine && f.StartColumn < logicalColumn))
             {
-                drawingPos = CountColumns(ref column, start: 0, logicalColumn, logicalLine, g);
+                drawingPos = CountColumns(ref column, start: rowStartOffset, logicalColumn, logicalLine, g);
                 return (int)(drawingPos - textArea.VirtualTop.X);
             }
 

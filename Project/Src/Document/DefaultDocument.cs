@@ -129,6 +129,11 @@ namespace ICSharpCode.TextEditor.Document
 
         public FoldingManager FoldingManager { get; set; }
 
+        /// <summary>
+        ///     Maps logical document lines to visual rows (see <see cref="VisualRowMapping"/>).
+        /// </summary>
+        public VisualRowMapping RowMapping { get; set; }
+
         public IHighlightingStrategy HighlightingStrategy
         {
             get => LineManager.HighlightingStrategy;
@@ -233,17 +238,17 @@ namespace ICSharpCode.TextEditor.Document
 
         public int GetFirstLogicalLine(int lineNumber)
         {
-            return LineManager.GetFirstLogicalLine(lineNumber);
+            return RowMapping.GetFirstLogicalLine(lineNumber);
         }
 
         public int GetLastLogicalLine(int lineNumber)
         {
-            return LineManager.GetLastLogicalLine(lineNumber);
+            return RowMapping.GetLastLogicalLine(lineNumber);
         }
 
         public int GetVisibleLine(int lineNumber)
         {
-            return LineManager.GetVisibleLine(lineNumber);
+            return RowMapping.GetVisibleLine(lineNumber);
         }
 
 //        public int GetVisibleColumn(int logicalLine, int logicalColumn)
@@ -259,6 +264,16 @@ namespace ICSharpCode.TextEditor.Document
         public int GetNextVisibleLineBelow(int lineNumber, int lineCount)
         {
             return LineManager.GetNextVisibleLineBelow(lineNumber, lineCount);
+        }
+
+        public int GetRowWithinLine(int lineNumber)
+        {
+            return RowMapping.GetRowWithinLine(lineNumber);
+        }
+
+        public int GetTotalRowCount()
+        {
+            return RowMapping.GetTotalRowCount();
         }
 
         public TextLocation OffsetToPosition(int offset)

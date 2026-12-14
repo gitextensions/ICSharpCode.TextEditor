@@ -93,11 +93,12 @@ namespace ICSharpCode.TextEditor.Actions
         {
             var position = textArea.Caret.Position;
             var lineNr = position.Y;
-            var visualLine = textArea.Document.GetVisibleLine(lineNr);
+            var visualLine = textArea.TextView.GetCaretRow(lineNr, position.X);
             if (visualLine > 0)
             {
+                var rowStartOffset = textArea.TextView.GetCaretRowStartOffset(lineNr, position.X);
                 var pos = new Point(
-                    textArea.TextView.GetDrawingXPos(lineNr, position.X),
+                    textArea.TextView.GetDrawingXPos(lineNr, position.X, rowStartOffset),
                     textArea.TextView.DrawingPosition.Y + (visualLine - 1)*textArea.TextView.FontHeight - textArea.TextView.TextArea.VirtualTop.Y);
                 textArea.Caret.Position = textArea.TextView.GetLogicalPosition(pos);
                 textArea.SetCaretToDesiredColumn();
@@ -115,11 +116,12 @@ namespace ICSharpCode.TextEditor.Actions
         {
             var position = textArea.Caret.Position;
             var lineNr = position.Y;
-            var visualLine = textArea.Document.GetVisibleLine(lineNr);
+            var visualLine = textArea.TextView.GetCaretRow(lineNr, position.X);
             if (visualLine < textArea.Document.GetVisibleLine(textArea.Document.TotalNumberOfLines))
             {
+                var rowStartOffset = textArea.TextView.GetCaretRowStartOffset(lineNr, position.X);
                 var pos = new Point(
-                    textArea.TextView.GetDrawingXPos(lineNr, position.X),
+                    textArea.TextView.GetDrawingXPos(lineNr, position.X, rowStartOffset),
                     textArea.TextView.DrawingPosition.Y
                     + (visualLine + 1)*textArea.TextView.FontHeight
                     - textArea.TextView.TextArea.VirtualTop.Y);

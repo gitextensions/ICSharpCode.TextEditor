@@ -72,14 +72,16 @@ namespace ICSharpCode.TextEditor
                 if (rect.IntersectsWith(backgroundRectangle))
                 {
                     g.FillRectangle(fillBrush, backgroundRectangle);
-                    var curLine = textArea.Document.GetFirstLogicalLine(textArea.Document.GetVisibleLine(textArea.TextView.FirstVisibleLine) + y);
+                    var row = textArea.Document.GetVisibleLine(textArea.TextView.FirstVisibleLine) + y;
+                    var curLine = textArea.Document.GetFirstLogicalLine(row);
                     bool isCurrentLine = curLine == textArea.Caret.Line && MarkSelectedLine;
                     Brush lineBrush = isCurrentLine ? currentLineBrush : drawBrush;
                     Font font = isCurrentLine
                         ? lineNumberCurrentPainterColor.GetFont(TextEditorProperties.FontContainer)
                         : lineNumberPainterColor.GetFont(TextEditorProperties.FontContainer);
 
-                    if (curLine < textArea.Document.TotalNumberOfLines)
+                    // with word wrap, draw the line number on the first row of the line only
+                    if (curLine < textArea.Document.TotalNumberOfLines && textArea.Document.GetRowWithinLine(row) == 0)
                         g.DrawString(
                             (curLine + 1).ToString(),
                             font,

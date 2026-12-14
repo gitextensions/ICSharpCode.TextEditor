@@ -18,8 +18,14 @@ namespace ICSharpCode.TextEditor.Actions
             do
             {
                 var curLine = textArea.Document.GetLineSegment(newPos.Y);
+                var rowStart = textArea.TextView.GetCaretRowStartOffset(newPos.Y, newPos.X);
 
-                if (TextUtilities.IsEmptyLine(textArea.Document, newPos.Y))
+                if (textArea.TextEditorProperties.WordWrap && newPos.X > rowStart)
+                {
+                    // first jump to the start of the row
+                    newPos.X = rowStart;
+                }
+                else if (TextUtilities.IsEmptyLine(textArea.Document, newPos.Y))
                 {
                     if (newPos.X != 0)
                         newPos.X = 0;
@@ -65,7 +71,18 @@ namespace ICSharpCode.TextEditor.Actions
             do
             {
                 var curLine = textArea.Document.GetLineSegment(newPos.Y);
-                newPos.X = curLine.Length;
+                if (textArea.TextEditorProperties.WordWrap)
+                {
+                    var rowEnd = textArea.TextView.GetCaretRowEndOffset(newPos.Y, newPos.X);
+                    if (newPos.X < rowEnd)
+                        newPos.X = rowEnd;
+                    else
+                        newPos.X = curLine.Length;
+                }
+                else
+                {
+                    newPos.X = curLine.Length;
+                }
 
                 var foldings = textArea.Document.FoldingManager.GetFoldingsFromPosition(newPos.Y, newPos.X);
                 jumpedIntoFolding = false;

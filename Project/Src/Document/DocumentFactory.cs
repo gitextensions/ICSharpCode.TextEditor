@@ -30,6 +30,7 @@ namespace ICSharpCode.TextEditor.Document
             doc.FoldingManager.FoldingStrategy = null; //new ParserFoldingStrategy();
             doc.MarkerStrategy = new MarkerStrategy(doc);
             doc.BookmarkManager = new BookmarkManager(doc);
+            doc.RowMapping = new VisualRowMapping(doc, doc.LineManager);
             return doc;
         }
 

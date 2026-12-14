@@ -249,7 +249,9 @@ namespace ICSharpCode.TextEditor
 
                 var visibleLineCount = (int)Math.Ceiling(((double)size.Height - partialLineHeightVisibleAtTheTop + hScrollBarHeightAdjustment) / view.FontHeight);
                 visibleLineCount += partialLineHeightVisibleAtTheTop > 0 ? 1 : 0;
-                var vScrollBarVisible = VScrollBar.Value != 0 || TextArea.Document.TotalNumberOfLines >= visibleLineCount || VScrollBar.IsMouseDown;
+                // with word wrap enabled, GetVisibleLine(TotalNumberOfLines) is the total row count
+                var totalRowCount = Document.GetVisibleLine(Document.TotalNumberOfLines);
+                var vScrollBarVisible = VScrollBar.Value != 0 || totalRowCount >= visibleLineCount || VScrollBar.IsMouseDown;
 
                 var hScrollBarWouldCauseVScrollBar = vScrollBarVisible;
                 if (!hScrollBarWouldCauseVScrollBar && hScrollBarVisibleNow)
@@ -261,7 +263,7 @@ namespace ICSharpCode.TextEditor
 
                     var visibleLineCountNoAdjustment = (int)Math.Ceiling(((double)size.Height - partialLineHeightVisibleAtTheTop) / view.FontHeight);
                     visibleLineCountNoAdjustment += partialLineHeightVisibleAtTheTop > 0 ? 1 : 0;
-                    hScrollBarWouldCauseVScrollBar = TextArea.Document.TotalNumberOfLines >= visibleLineCountNoAdjustment;
+                    hScrollBarWouldCauseVScrollBar = totalRowCount >= visibleLineCountNoAdjustment;
                 }
 
                 var vScrollBarWidthAdjustment = VScrollBar.Visible && !vScrollBarVisible
@@ -314,6 +316,8 @@ namespace ICSharpCode.TextEditor
                 }
 
                 var hScrollBarVisible = HScrollBar.Value != 0 || maxLength > visibleColumnCount || (hScrollBarVisibleNow && VScrollBar.IsMouseDown);
+                if (TextArea.TextEditorProperties.WordWrap)
+                    hScrollBarVisible = false; // no horizontal scrolling while lines are wrapped
                 vScrollBarVisible = vScrollBarVisible || (hScrollBarVisible && hScrollBarWouldCauseVScrollBar);
 
                 return (GetScrollVisibilities(hScrollBarVisible, vScrollBarVisible), maxLength);
@@ -478,7 +482,10 @@ namespace ICSharpCode.TextEditor
 
             scrollToPosOnNextUpdate = Point.Empty;
 
-            ScrollTo(line);
+            if (TextArea.TextEditorProperties.WordWrap)
+                ScrollToRow(TextArea.TextView.GetCaretRow(line, column));
+            else
+                ScrollTo(line);
 
             var curCharMin = HScrollBar.Value - HScrollBar.Minimum;
             var curCharMax = curCharMin + TextArea.TextView.VisibleColumnCount;
@@ -509,23 +516,31 @@ namespace ICSharpCode.TextEditor
         public void ScrollTo(int line)
         {
             line = Math.Max(0, Math.Min(Document.TotalNumberOfLines - 1, line));
-            line = Document.GetVisibleLine(line);
+            ScrollToRow(Document.GetVisibleLine(line));
+        }
+
+        /// <summary>
+        ///     Ensures that the given visual row is visible.
+        /// </summary>
+        private void ScrollToRow(int row)
+        {
+            row = Math.Max(0, Math.Min(Document.GetVisibleLine(Document.TotalNumberOfLines) - 1, row));
             var curLineMin = TextArea.TextView.FirstPhysicalLine;
             if (TextArea.TextView.LineHeightRemainder > 0)
                 curLineMin++;
 
-            if (line - scrollMarginHeight + 3 < curLineMin)
+            if (row - scrollMarginHeight + 3 < curLineMin)
             {
-                VScrollBar.Value = Math.Max(0, Math.Min(VScrollBar.Maximum, (line - scrollMarginHeight + 3) * TextArea.TextView.FontHeight));
+                VScrollBar.Value = Math.Max(0, Math.Min(VScrollBar.Maximum, (row - scrollMarginHeight + 3) * TextArea.TextView.FontHeight));
                 VScrollBarValueChanged(this, EventArgs.Empty);
             }
             else
             {
                 var curLineMax = curLineMin + TextArea.TextView.VisibleLineCount;
-                if (line + scrollMarginHeight - 1 > curLineMax)
+                if (row + scrollMarginHeight - 1 > curLineMax)
                 {
                     if (TextArea.TextView.VisibleLineCount == 1)
-                        VScrollBar.Value = Math.Max(0, Math.Min(VScrollBar.Maximum, (line - scrollMarginHeight - 1) * TextArea.TextView.FontHeight));
+                        VScrollBar.Value = Math.Max(0, Math.Min(VScrollBar.Maximum, (row - scrollMarginHeight - 1) * TextArea.TextView.FontHeight));
                     else
                     {
                         int possibleHeightLoss = HScrollBar.Visible ? 0 : SystemInformation.HorizontalScrollBarHeight;
@@ -533,7 +548,7 @@ namespace ICSharpCode.TextEditor
                         int completelyVisibleLinesCount = (TextArea.TextView.DrawingPosition.Height - possibleHeightLoss) / fontHeight;
                         VScrollBar.Value = Math.Min(
                             VScrollBar.Maximum,
-                            (line - completelyVisibleLinesCount + scrollMarginHeight - 1) * fontHeight);
+                            (row - completelyVisibleLinesCount + scrollMarginHeight - 1) * fontHeight);
                     }
                     VScrollBarValueChanged(this, EventArgs.Empty);
                 }

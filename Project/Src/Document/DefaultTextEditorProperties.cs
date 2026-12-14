@@ -56,6 +56,9 @@ namespace ICSharpCode.TextEditor.Document
 
         public bool EnableFolding { get; set; } = true;
 
+        /// <inheritdoc />
+        public bool WordWrap { get; set; } = false;
+
         public bool ShowHorizontalRuler { get; set; } = false;
 
         public bool ShowVerticalRuler { get; set; } = true;

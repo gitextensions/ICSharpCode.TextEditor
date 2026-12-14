@@ -226,13 +226,15 @@ namespace ICSharpCode.TextEditor
 
         public void SetDesiredColumn()
         {
-            Caret.DesiredColumn = TextView.GetDrawingXPos(Caret.Line, Caret.Column) + VirtualTop.X;
+            var rowStartOffset = TextView.GetCaretRowStartOffset(Caret.Line, Caret.Column);
+            Caret.DesiredColumn = TextView.GetDrawingXPos(Caret.Line, Caret.Column, rowStartOffset) + VirtualTop.X;
         }
 
         public void SetCaretToDesiredColumn()
         {
             FoldMarker dummy;
-            Caret.Position = TextView.GetLogicalColumn(Caret.Line, Caret.DesiredColumn + VirtualTop.X, out dummy);
+            var rowStartOffset = TextView.GetCaretRowStartOffset(Caret.Line, Caret.Column);
+            Caret.Position = TextView.GetLogicalColumn(Caret.Line, Caret.DesiredColumn + VirtualTop.X, rowStartOffset, out dummy);
         }
 
         public void OptionsChanged()
@@ -890,7 +892,8 @@ namespace ICSharpCode.TextEditor
         private void InvalidateLines(int lineBegin, int lineEnd)
         {
             lineBegin = Math.Max(Document.GetVisibleLine(lineBegin), FirstPhysicalLine);
-            lineEnd = Math.Min(Document.GetVisibleLine(lineEnd), FirstPhysicalLine + TextView.VisibleLineCount);
+            // with word wrap, extend the invalidation to the last row of lineEnd (offset is 0 when wrap is off)
+            lineEnd = Math.Min(Document.GetVisibleLine(lineEnd) + TextView.GetRowStarts(lineEnd).Length - 1, FirstPhysicalLine + TextView.VisibleLineCount);
             var y = Math.Max(val1: 0, lineBegin*TextView.FontHeight);
             var height = Math.Min(TextView.DrawingPosition.Height, (1 + lineEnd - lineBegin)*(TextView.FontHeight + 1));
 

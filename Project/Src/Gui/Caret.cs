@@ -121,11 +121,12 @@ namespace ICSharpCode.TextEditor
         {
             get
             {
-                var x = textArea.TextView.GetDrawingXPos(line, column);
+                var rowStartOffset = textArea.TextView.GetCaretRowStartOffset(line, column);
+                var x = textArea.TextView.GetDrawingXPos(line, column, rowStartOffset);
                 return new Point(
                     textArea.TextView.DrawingPosition.X + x,
                     textArea.TextView.DrawingPosition.Y
-                    + textArea.Document.GetVisibleLine(line)*textArea.TextView.FontHeight
+                    + textArea.TextView.GetCaretRow(line, column)*textArea.TextView.FontHeight
                     - textArea.TextView.TextArea.VirtualTop.Y);
             }
         }
